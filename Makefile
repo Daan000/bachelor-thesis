@@ -12,7 +12,7 @@ ifeq ($(CTD_FIX),1)
     CFLAGS += -DCTD_FIX
 endif
 
-all: clean main fuzz
+all: generate_register_fill clean main fuzz
 
 xed-compile:
 	g++ -O2 xed_compiler.cpp $XED_CFLAGS $XED_LDFLAGS -lxed -o xed_compiler
@@ -35,6 +35,7 @@ clean:
 	rm -f main
 	rm -rf input
 	rm -rf output
+	rm -f src/register_fill.c
 	mkdir input
 	mkdir output
 	printf '\x90\xc3' > input/initial_corpus.bin
