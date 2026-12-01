@@ -8,7 +8,7 @@ CLI = ROOT / "cli"
 
 CLI_CASES = [
     {
-        "name": "absolute 64-bit memory operand",
+        "name": "direct 64-bit moffs memory operand",
         "arguments": ("0", "0x48a1efbeadde00000000"),
         "expected_output": (
             "instr_data       : 48a1efbeadde00000000000000000000",
@@ -19,7 +19,7 @@ CLI_CASES = [
         ),
     },
     {
-            "name": "absolute 64-bit memory operand",
+            "name": "SIB scaled-index with 8-bit displacement",
             "arguments": ("0", "0x48035c9110"),
             "expected_output": (
                 "instr_data       : 48035c91100000000000000000000000",
