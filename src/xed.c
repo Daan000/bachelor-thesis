@@ -161,7 +161,11 @@ int disassemble_with_xed(const uint8_t *binary_code, size_t code_len, uint64_t r
     // to RIP internally. Give XED a RIP that is shifted back by that length
     // so both decoders compute the address from the same base.
     xed_context agen_context = *context;
-    agen_context.rip -= (uint64_t)xed_decoded_inst_get_length(&xedd);
+    // XED only adds the instruction length for 64-bit RIP-relative
+    // addressing, not for EIP-relative addressing (0x67 prefix), so only
+    // apply the correction when the effective address width is 64 bits.
+    if (memops > 0 && xed_decoded_inst_get_memop_address_width(&xedd, 0) == 64)
+        agen_context.rip -= (uint64_t)xed_decoded_inst_get_length(&xedd);
 
     // for all memory operands, store the address
     // e.g. `xed_memop0 = 0x123456789abcdef`

@@ -79,6 +79,14 @@ afl-fuzz -T "Daan & Simon" -o output -i input -G 16 ./main # Then run the fuzzer
 # De flag `-G` bepaalt het maximum aantal bytes.
 ```
 
+## Found Bugs
+
+1. **String instructions** (movsb, stos, lods, cmps, scas, ins, outs). CTD reads r14/r15 instead of rsi/rdi. In `ctd.c`, `((tblp>>2) & 0xf) + 6` keeps the `0xa0` bit of the table byte, so the index is always 14 or 15. This looks like a real CTD bug.
+2. **push and call**, 39%. CTD returns rsp, but XED returns rsp-8, where the write actually lands. This could be a deliberate CTD shortcut, since it is usually the same page. Decide whether the harness should compare exact addresses or pages.
+3. **Negate 32-bit displacements**, 16%. Examples are [rax-0x12345678] and negative [rip+...] offsets. (int64_t)imm4 zero-extends a uint32_t, so CTD is off by 2^32. This is also a real CTD bug: it should be (int64_t)(int32_t)imm4.
+4. **page-crossing reads**, the bug that CTD_FIX fixes.
+
+
 ## Clean
 
 ```bash
