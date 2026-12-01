@@ -51,19 +51,22 @@ make CTD_FIX=1
 
 ## Run
 
-`main` runs the CTD decoder and then disassembles the same instruction with
+`cli` runs the CTD decoder and then disassembles the same instruction with
 XED. The offset is decimal and the instruction is hexadecimal:
 
 ```bash
-./main 0 0x483c
+./cli 0 0x483c
 ```
 
-The output includes the CTD result and the XED disassembly, for example:
+The output includes the instruction bytes, the CTD result and the XED disassembly, for example:
 
 ```text
-rv = 0; ans=deadbeefcafebabe
-xed = cmp al, 0x48
-xed_rv = 0
+instr_data       : 483c0000000000000000000000000000
+instr_data <<  0 : 483c0000000000000000000000000000
+
+[CTD] rv = 0; ans=0x1
+[XED] i = cmp al, 0x0
+[XED] no memory operand; RAX=0x1
 ```
 
 ## Fuzz

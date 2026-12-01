@@ -1,4 +1,5 @@
-CFLAGS = -mavx2 -O2 -masm=intel -g -DCTD_UNIT_TEST
+CFLAGS = -O2 -g
+CTD_CFLAGS = -mavx2 -masm=intel -DCTD_UNIT_TEST
 AFL_CC = $(HOME)/AFLplusplus/afl-gcc-fast
 # AFL_USE_ASAN=0 # see readme Marco
 
@@ -9,23 +10,31 @@ XED_LIBS = -lxed
 
 
 ifeq ($(CTD_FIX),1)
-    CFLAGS += -DCTD_FIX
+    CTD_CFLAGS += -DCTD_FIX
 endif
+
+COMMON_SRC = src/ctd/ctd.c src/xed.c src/parser.c src/placement.c src/register_fill.c src/ctd/asm.S
+COMMON_HEADERS = src/ctd/ctd.h src/xed.h src/parser.h src/placement.h src/register_fill.h
+
+ALL_CFLAGS = $(CTD_CFLAGS) $(CFLAGS) $(XED_CFLAGS)
+BUILD_FLAGS = $(ALL_CFLAGS) $(XED_LDFLAGS) $(XED_LIBS) $(AFL_CC)
 
 all: main cli
 
-xed-compile:
-	g++ -O2 scripts/xed_compiler/xed_compiler.cpp $(XED_CFLAGS) $(XED_LDFLAGS) -lxed -o xed_compiler
+xed-compile: xed_compiler
 	./xed_compiler
 
-cli: src/cli.c src/xed.c src/xed.h src/ctd/ctd.c src/parser.c src/placement.c src/ctd/asm.S src/register_fill.c
-	gcc $(CFLAGS) $(XED_CFLAGS) src/ctd/ctd.c src/cli.c src/xed.c src/parser.c src/placement.c src/ctd/asm.S src/register_fill.c -o cli $(XED_LDFLAGS) $(XED_LIBS)
+xed_compiler: scripts/xed_compiler/xed_compiler.cpp build/flags
+	g++ -O2 $(XED_CFLAGS) $< -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
-fuzz: main
-	afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main
+cli: src/cli.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
+	gcc $(ALL_CFLAGS) src/cli.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
-main: src/main.c src/xed.c src/xed.h src/ctd/ctd.c src/parser.c src/placement.c src/ctd/asm.S src/register_fill.c
-	$(AFL_CC) $(CFLAGS) $(XED_CFLAGS) src/ctd/ctd.c src/main.c src/xed.c src/parser.c src/placement.c src/ctd/asm.S src/register_fill.c -o $@ $(XED_LDFLAGS) $(XED_LIBS)
+main: src/main.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
+	$(AFL_CC) $(ALL_CFLAGS) src/main.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
+
+fuzz: main input/initial_corpus.bin
+	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main
 
 generate_register_fill:
 	python3 scripts/register_fill/main.py
@@ -43,21 +52,12 @@ clean-fuzz:
 setup-fuzz:
 	echo core | sudo tee /proc/sys/kernel/core_pattern
 
-# Continue an earlier run in output/ if there is one.
-fuzz: export AFL_AUTORESUME = 1
-fuzz: input/initial_corpus.bin
-
 # Octal escapes: `\x90` is not supported by every /bin/sh (e.g. dash).
 input/initial_corpus.bin:
 	mkdir -p input
 	printf '\220\303' > $@
 
-# Rebuild when a header or a build flag (e.g. CTD_FIX) changes.
-HEADERS = src/ctd/ctd.h src/parser.h src/placement.h src/register_fill.h src/xed.h
-BUILD_FLAGS = $(CFLAGS) $(XED_CFLAGS) $(XED_LDFLAGS) $(XED_LIBS) $(AFL_CC)
-
-main cli: $(HEADERS) build/flags
-
+# Only rewritten when a build flag (e.g. CTD_FIX) changes, which triggers a rebuild.
 build/flags: FORCE
 	@mkdir -p build
 	@echo '$(BUILD_FLAGS)' | cmp -s - $@ || echo '$(BUILD_FLAGS)' > $@
