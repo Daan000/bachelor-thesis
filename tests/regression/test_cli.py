@@ -26,7 +26,7 @@ CLI_CASES = [
                 "instr_data <<  0 : 48035c91100000000000000000000000",
                 "[CTD] rv = 1; ans=0x1e",
                 "[XED] i = add rbx, qword ptr [rcx+rdx*4+0x10]",
-                "[XED] xed_memop0 = 0x10",
+                "[XED] xed_memop0 = 0x1e",  # rcx (0x2) + rdx (0x3) * 4 + 0x10
             ),
     },
 ]
