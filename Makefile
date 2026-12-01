@@ -63,4 +63,4 @@ build/flags: FORCE
 
 FORCE:
 
-.PHONY: all xed-compiler fuzz generate_register_fill clean clean-fuzz setup-fuzz FORCE
+.PHONY: all xed_compiler fuzz generate_register_fill clean clean-fuzz setup-fuzz FORCE
