@@ -1,13 +1,12 @@
-CFLAGS = -O2 -g
+CFLAGS = -O2
 CTD_CFLAGS = -mavx2 -masm=intel -DCTD_UNIT_TEST
 AFL_CC = $(HOME)/AFLplusplus/afl-gcc-fast
 # AFL_USE_ASAN=0 # see readme Marco
 
 XED_DIR = $(HOME)/.local/xed-install
-XED_CFLAGS = -I$(XED_DIR)/include
+XED_CFLAGS += -I$(XED_DIR)/include
 XED_LDFLAGS = -L$(XED_DIR)/lib -Wl,-rpath,$(XED_DIR)/lib
 XED_LIBS = -lxed
-
 
 ifeq ($(CTD_FIX),1)
     CTD_CFLAGS += -DCTD_FIX
@@ -29,6 +28,9 @@ cli: src/cli.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
 
 test-regression: cli
 	python3 -m unittest discover -s tests/regression -p "test_*.py" -v
+
+main: src/main.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
+	$(AFL_CC) $(ALL_CFLAGS) src/main.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
 fuzz: main input/initial_corpus.bin
 	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main
@@ -61,4 +63,4 @@ build/flags: FORCE
 
 FORCE:
 
-.PHONY: all xed-compile fuzz generate_register_fill clean clean-fuzz setup-fuzz FORCE
+.PHONY: all xed-compiler fuzz generate_register_fill clean clean-fuzz setup-fuzz FORCE
