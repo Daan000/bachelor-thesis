@@ -81,11 +81,10 @@ afl-fuzz -T "Daan & Simon" -o output -i input -G 16 ./main # Then run the fuzzer
 
 ## Found Bugs
 
-1. **String instructions** (movsb, stos, lods, cmps, scas, ins, outs). CTD reads r14/r15 instead of rsi/rdi. In `ctd.c`, `((tblp>>2) & 0xf) + 6` keeps the `0xa0` bit of the table byte, so the index is always 14 or 15. This looks like a real CTD bug.
-2. **push and call**, 39%. CTD returns rsp, but XED returns rsp-8, where the write actually lands. This could be a deliberate CTD shortcut, since it is usually the same page. Decide whether the harness should compare exact addresses or pages.
-3. **Negate 32-bit displacements**, 16%. Examples are [rax-0x12345678] and negative [rip+...] offsets. (int64_t)imm4 zero-extends a uint32_t, so CTD is off by 2^32. This is also a real CTD bug: it should be (int64_t)(int32_t)imm4.
-4. **page-crossing reads**, the bug that CTD_FIX fixes.
-
+1. **String instructions**: **CTD bug**. The wrong register index is computed entirely inside `ct_decode`. The harness just fills the registers and reads addr. CTD returns r14/r15's value (0x15/0x16) where XED returns rsi/rdi's (0x7/0x8).
+3. **push/call**: **CTD imprecision**, and the harness decides whether it counts. CTD deliberately returns rsp, but the write lands at rsp-8. That is only a different page when rsp is page-aligned, and then CTD touches the wrong page. That edge case is arguably a real (AEX-Notify-relevant) bug. If you make the harness compare pages instead of exact addresses, the noise disappears and only that edge case gets flagged. Note that your register fill sets rsp = 0x5, so rsp-8 always wraps to another page right now.
+3. **Negative 32-bit displacements**: **CTD bug**. `imm4` is a `uint32_t`, and casting it to int64_t zero-extends it. It needs `(int64_t)(int32_t)imm4`. This is certain from the code.
+4. **Page-crossing reads**: **CTD bug**, the known one that `CTD_FIX` fixes. In the unfixed path, `instr_data << shift_amount` shifts each 64-bit lane by bits, not the whole 16-byte value by bytes. Your harness only reports it because it's built without `CTD_FIX`.
 
 ## Clean
 
