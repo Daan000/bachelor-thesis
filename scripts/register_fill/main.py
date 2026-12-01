@@ -1,4 +1,4 @@
-from scripts.register_fill.registers import XED_REGISTERS
+from registers import XED_REGISTERS
 
 
 def generate_registers() -> dict:
