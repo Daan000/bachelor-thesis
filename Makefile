@@ -21,17 +21,14 @@ BUILD_FLAGS = $(ALL_CFLAGS) $(XED_LDFLAGS) $(XED_LIBS) $(AFL_CC)
 
 all: main cli
 
-xed-compile: xed_compiler
-	./xed_compiler
-
 xed_compiler: scripts/xed_compiler/xed_compiler.cpp build/flags
 	g++ -O2 $(XED_CFLAGS) $< -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
 cli: src/cli.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
 	gcc $(ALL_CFLAGS) src/cli.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
-main: src/main.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
-	$(AFL_CC) $(ALL_CFLAGS) src/main.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
+test-regression: cli
+	python3 -m unittest discover -s tests/regression -p "test_*.py" -v
 
 fuzz: main input/initial_corpus.bin
 	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main
