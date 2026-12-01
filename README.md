@@ -27,23 +27,26 @@ The XED installation must contain `include/xed/xed-interface.h` and
 
 ## Build
 
-Build the program with:
+Build the fuzzing harness (`main`) and the `cli` tool with:
 
 ```bash
-make clean all
+make
 ```
+
+`main` needs AFL++ in `~/AFLplusplus`. To build only the `cli` tool
+(no AFL++ needed), use `make cli`.
 
 By default, the `Makefile` uses XED from `~/.local/xed-install`. For another
 installation location, pass `XED_DIR`:
 
 ```bash
-make clean all XED_DIR=/path/to/xed-install
+make XED_DIR=/path/to/xed-install
 ```
 
 Set `CTD_FIX=1` to enable the CTD fix:
 
 ```bash
-make clean all CTD_FIX=1
+make CTD_FIX=1
 ```
 
 ## Run
@@ -67,20 +70,24 @@ xed_rv = 0
 
 Fuzzen kan heel gemaklijk met
 ```bash
+make setup-fuzz # Eenmalig per boot (vraagt sudo)
 make fuzz
 ```
+
+Als er al resultaten in `output/` staan, dan gaat de fuzzer daarop verder.
 
 Achter de schermen gebeurd er dan het volgende:
 ``` bash
 make main #Compile the main-harness with afl (using the afl-gcc compiler)
-mkdir input
-printf '\x90\xc3' > input/initial_corpus.bin # Start an initial fuzzing corpus
-afl-fuzz -T "Daan & Simon" -o output -i input -G 16 ./main # Then run the fuzzer, 
+mkdir -p input
+printf '\220\303' > input/initial_corpus.bin # Start an initial fuzzing corpus (if it does not exist yet)
+AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main # Then run the fuzzer, 
 # De flag `-G` bepaalt het maximum aantal bytes.
 ```
 
 ## Clean
 
 ```bash
-make clean
+make clean      # Remove build products, keep fuzzing results
+make clean-fuzz # Delete input/ and output/, including all saved crashes!
 ```

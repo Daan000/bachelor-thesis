@@ -12,10 +12,10 @@ ifeq ($(CTD_FIX),1)
     CFLAGS += -DCTD_FIX
 endif
 
-all: clean main fuzz
+all: main cli
 
 xed-compile:
-	g++ -O2 xed_compiler.cpp $XED_CFLAGS $XED_LDFLAGS -lxed -o xed_compiler
+	g++ -O2 scripts/xed_compiler/xed_compiler.cpp $(XED_CFLAGS) $(XED_LDFLAGS) -lxed -o xed_compiler
 	./xed_compiler
 
 cli: src/cli.c src/xed.c src/xed.h src/ctd/ctd.c src/parser.c src/placement.c src/ctd/asm.S src/register_fill.c
@@ -30,11 +30,38 @@ main: src/main.c src/xed.c src/xed.h src/ctd/ctd.c src/parser.c src/placement.c 
 generate_register_fill:
 	python3 scripts/register_fill/main.py
 
+# Remove build products only. Fuzzing results are kept, see `clean-fuzz`.
 clean:
+	rm -f main cli xed_compiler
+	rm -rf build
+
+# Deletes the corpus and ALL fuzzing results, including saved crashes.
+clean-fuzz:
+	rm -rf input output
+
+# Needed once per boot, so that AFL++ can see crashes. Asks for sudo.
+setup-fuzz:
 	echo core | sudo tee /proc/sys/kernel/core_pattern
-	rm -f main
-	rm -rf input
-	rm -rf output
-	mkdir input
-	mkdir output
-	printf '\x90\xc3' > input/initial_corpus.bin
+
+# Continue an earlier run in output/ if there is one.
+fuzz: export AFL_AUTORESUME = 1
+fuzz: input/initial_corpus.bin
+
+# Octal escapes: `\x90` is not supported by every /bin/sh (e.g. dash).
+input/initial_corpus.bin:
+	mkdir -p input
+	printf '\220\303' > $@
+
+# Rebuild when a header or a build flag (e.g. CTD_FIX) changes.
+HEADERS = src/ctd/ctd.h src/parser.h src/placement.h src/register_fill.h src/xed.h
+BUILD_FLAGS = $(CFLAGS) $(XED_CFLAGS) $(XED_LDFLAGS) $(XED_LIBS) $(AFL_CC)
+
+main cli: $(HEADERS) build/flags
+
+build/flags: FORCE
+	@mkdir -p build
+	@echo '$(BUILD_FLAGS)' | cmp -s - $@ || echo '$(BUILD_FLAGS)' > $@
+
+FORCE:
+
+.PHONY: all xed-compile fuzz generate_register_fill clean clean-fuzz setup-fuzz FORCE
