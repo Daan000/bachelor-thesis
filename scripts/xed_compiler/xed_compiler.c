@@ -1,12 +1,9 @@
-#include <iostream>
-#include <iomanip>
-#include <cstdint>
+#include <stdio.h>
+#include <stdint.h>
 
-extern "C" {
 #include "xed/xed-interface.h"
-}
 
-int main() {
+int main(void) {
     // 1. Initialize XED tables
     xed_tables_init();
 
@@ -45,24 +42,22 @@ int main() {
     xed_error_enum_t err = xed_encode(&req, itext, sizeof(itext), &ilen);
 
     if (err != XED_ERROR_NONE) {
-        std::cerr << "Encoding failed: " << xed_error_enum_t2str(err) << "\n";
+        fprintf(stderr, "Encoding failed: %s\n", xed_error_enum_t2str(err));
         return 1;
     }
 
     // 7. Print resulting machine code bytes
-    std::cout << "Encoded bytes (" << ilen << "): ";
+    printf("Encoded bytes (%u): ", ilen);
     for (unsigned int i = 0; i < ilen; ++i) {
-        std::cout << std::hex << std::setw(2) << std::setfill('0') 
-                  << static_cast<int>(itext[i]) << " ";
+        printf("%02x ", itext[i]);
     }
-    std::cout << "\n";
+    printf("\n");
 
-    std::cout << "Encoded bytes hex (" << ilen << "): 0x";
+    printf("Encoded bytes hex (%u): 0x", ilen);
     for (unsigned int i = 0; i < ilen; ++i) {
-        std::cout << std::hex << std::setw(2) << std::setfill('0') 
-                  << static_cast<int>(itext[i]);
+        printf("%02x", itext[i]);
     }
-    std::cout << "\n";
+    printf("\n");
 
     return 0;
 }

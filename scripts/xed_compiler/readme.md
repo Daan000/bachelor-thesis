@@ -1,27 +1,34 @@
 # Compile
 
-Compile an instruction such as `mov rax, [0xdeadbeef]`
-to hexadecimal `48 a1 ef be ad de 00 00 00 00`,
-(hex: `0x48a1efbeadde00000000`)
+Encode an instruction to machine code with XED.
+`xed_compiler.c` currently encodes `add rbx, qword ptr [rcx+rdx*4+0x10]`
+to `48 03 5c 91 10` (hex: `0x48035c9110`).
+Edit the encoder request in `xed_compiler.c` to encode a different instruction.
 
-One can test this using
+Build and run from the repository root:
 ```bash
-make all
-./cli 0 0x48a1efbeadde00000000
+make xed_compiler
+./xed_compiler
+```
+
+which prints
+```
+Encoded bytes (5): 48 03 5c 91 10
+Encoded bytes hex (5): 0x48035c9110
+```
+
+The resulting hex can be tested with the CLI:
+```bash
+make cli
+./cli 0 0x48035c9110
 ```
 
 which returns
-```bash
-rv = 1; ans=0xdeadbeef
-xed = mov rax, qword ptr [0xffffffffdeadbeef]
-xed_memop0 = 0xffffffffdeadbeef
 ```
+instr_data       : 48035c91100000000000000000000000
+instr_data <<  0 : 48035c91100000000000000000000000
 
-using the following command:
-```bash
-export XED_DIR="$HOME/.local/xed-install"
-export XED_CFLAGS="-I$XED_DIR/include"
-export XED_LDFLAGS="-L$XED_DIR/lib -Wl,-rpath,$XED_DIR/lib"
-g++ -O2 xed_compiler.cpp $XED_CFLAGS $XED_LDFLAGS -lxed -o xed_compiler
-./xed_compiler
+[CTD] rv = 1; ans=0x1e
+[XED] i = add rbx, qword ptr [rcx+rdx*4+0x10]
+[XED] xed_memop0 = 0x1e
 ```
