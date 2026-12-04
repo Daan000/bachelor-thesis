@@ -9,6 +9,9 @@
 
 *.pyc
 
+# Build products
+build/
+
 # AFL++ directories
 input/
 output/
