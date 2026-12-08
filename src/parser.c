@@ -78,7 +78,6 @@ int parse_hex_bytes(const char *input, uint8_t *out_bytes, size_t max_bytes, siz
 
 int read_input_from_buf(input_context *input, const uint8_t *buf, size_t len)
 {
-    // An empty input is valid: missing bytes count as 0
     if (input == NULL || buf == NULL)
     {
         fprintf(stderr, "Error: Null argument.\n");
