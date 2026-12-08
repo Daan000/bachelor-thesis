@@ -4,8 +4,6 @@
 
 extern char double_page[];
 
-static const size_t DOUBLE_PAGE_SIZE = 2 * 4096;
-
 char *put_instruction_on_page(size_t offset, const void *instruction, size_t len)
 {
     // Fill two pages with zeros

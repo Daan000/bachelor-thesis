@@ -5,10 +5,15 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "placement.h"
+
+#define INPUT_OFFSET_BYTES 2 // because 2^(2*8) > double page size
+#define INPUT_SIZE (INPUT_OFFSET_BYTES + MAX_INSTRUCTION_LEN)
+
 typedef struct
 {
-    int offset;
-    uint8_t instruction_bytes[15];
+    uint16_t offset; // always < VALID_OFFSET_COUNT
+    uint8_t instruction_bytes[MAX_INSTRUCTION_LEN];
 } input_context;
 
 int read_input_from_buf(input_context *input, const uint8_t *buf, size_t len);

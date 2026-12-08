@@ -32,8 +32,9 @@ test-regression: cli
 main: src/main.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
 	$(AFL_CC) $(ALL_CFLAGS) src/main.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
+# A fuzz input is 2 offset bytes + 15 instruction bytes (see src/parser.h)
 fuzz: main input/initial_corpus.bin
-	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main
+	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 17 -M main ./main
 
 generate_register_fill:
 	python3 scripts/register_fill/main.py
@@ -51,10 +52,11 @@ clean-fuzz:
 setup-fuzz:
 	echo core | sudo tee /proc/sys/kernel/core_pattern
 
+# Seed: offset 0 (bytes `00 00`), followed by `nop; ret`.
 # Octal escapes: `\x90` is not supported by every /bin/sh (e.g. dash).
 input/initial_corpus.bin:
 	mkdir -p input
-	printf '\220\303' > $@
+	printf '\000\000\220\303' > $@
 
 # Only rewritten when a build flag (e.g. CTD_FIX) changes, which triggers a rebuild.
 build/flags: FORCE

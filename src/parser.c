@@ -60,7 +60,7 @@ int parse_hex_bytes(const char *input, uint8_t *out_bytes, size_t max_bytes, siz
             return -1;
         }
 
-        char byte_str[3] = { p[0], p[1], '\0' };
+        char byte_str[3] = {p[0], p[1], '\0'};
         out_bytes[count++] = (uint8_t)strtoul(byte_str, NULL, 16);
         p += 2;
     }
@@ -72,21 +72,29 @@ int parse_hex_bytes(const char *input, uint8_t *out_bytes, size_t max_bytes, siz
     }
 
     *out_len = count;
-  
-  return 0;
+
+    return 0;
 }
 
 int read_input_from_buf(input_context *input, const uint8_t *buf, size_t len)
 {
-    if (input == NULL || buf == NULL || len == 0) {
-         fprintf(stderr, "Error: Null argument.\n");
-         return -1;
+    if (input == NULL || buf == NULL || len == 0)
+    {
+        fprintf(stderr, "Error: Null argument.\n");
+        return -1;
     }
+
+    uint8_t raw[INPUT_SIZE] = {0};
+    size_t l = len < INPUT_SIZE ? len : INPUT_SIZE;
+    memcpy(raw, buf, l);
 
     memset(input, 0, sizeof(*input));
 
-    size_t copy_len = len < sizeof(*input) ? len : sizeof(*input);
-    memcpy(input, buf, copy_len);
+    // use byte 0 and 1 for the offset
+    uint16_t raw_offset = (uint16_t)(raw[0] | (raw[1] << 8));
+    input->offset = raw_offset % VALID_OFFSET_COUNT;
+
+    memcpy(input->instruction_bytes, raw + INPUT_OFFSET_BYTES, MAX_INSTRUCTION_LEN);
 
     return 0;
 }
