@@ -32,7 +32,6 @@ test-regression: cli
 main: src/main.c $(COMMON_SRC) $(COMMON_HEADERS) build/flags
 	$(AFL_CC) $(ALL_CFLAGS) src/main.c $(COMMON_SRC) -o $@ $(XED_LDFLAGS) $(XED_LIBS)
 
-# A fuzz input is 2 offset bytes + 15 instruction bytes (see src/parser.h)
 fuzz: main input/initial_corpus.bin
 	AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 17 -M main ./main
 
