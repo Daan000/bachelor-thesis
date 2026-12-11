@@ -11,6 +11,15 @@ Data structures:
 - **rax**: Register Accumulator Extended.
 - **r8**: General Purpose Register. Contains extra context
 
+Een fuzz-input bestaat uit 17 bytes (ontbrekende bytes tellen als 0):
+
+| Bytes | Betekenis                                                                   |
+| ----- | --------------------------------------------------------------------------- |
+| 0-1   | offset, little-endian, modulo 8178 (zodat 15 bytes passen in de 2 pagina's) |
+| 2-16  | de instructiebytes                                                          |
+
+Elke waarde van de offsetbytes geeft dus een geldige plaats.
+
 ## Return value
 
 ### rv

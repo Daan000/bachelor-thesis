@@ -3,17 +3,17 @@
 ## Open vragen
 
 1. Is het goed om XED mee te fuzzen
-    ```
-    PRO: als we ook coverage guided op XED werken, dan zullen we special cases beter bestuderen.
-    Inderdaad, voor special cases zal XED aparte branches hebben, die misschien
-    een bug veroorzaken in de CTD.
-    CONTRA: kan heel tijd-intensief zijn om dit mee te fuzzen
-    ```
+   ```
+   PRO: als we ook coverage guided op XED werken, dan zullen we special cases beter bestuderen.
+   Inderdaad, voor special cases zal XED aparte branches hebben, die misschien
+   een bug veroorzaken in de CTD.
+   CONTRA: kan heel tijd-intensief zijn om dit mee te fuzzen
+   ```
 2. Moeten we de `CPU_context` mee muteren?
-    ```
-    PRO: Heel misschien is er ergens een super uitzonderlijke edge case... 
-    CONTRA: Kan de fuzzing-focus weghalen van het programma.
-    ```
+   ```
+   PRO: Heel misschien is er ergens een super uitzonderlijke edge case...
+   CONTRA: Kan de fuzzing-focus weghalen van het programma.
+   ```
 
 ## Requirements
 
@@ -72,6 +72,7 @@ instr_data <<  0 : 483c0000000000000000000000000000
 ## Fuzz
 
 Fuzzen kan heel gemaklijk met
+
 ```bash
 make setup-fuzz # Eenmalig per boot (vraagt sudo)
 make fuzz
@@ -80,11 +81,12 @@ make fuzz
 Als er al resultaten in `output/` staan, dan gaat de fuzzer daarop verder.
 
 Achter de schermen gebeurd er dan het volgende:
-``` bash
+
+```bash
 make main #Compile the main-harness with afl (using the afl-gcc compiler)
 mkdir -p input
-printf '\220\303' > input/initial_corpus.bin # Start an initial fuzzing corpus (if it does not exist yet)
-AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 32 -M main ./main # Then run the fuzzer, 
+printf '\000\000\220\303' > input/initial_corpus.bin # Start an initial fuzzing corpus (if it does not exist yet)
+AFL_AUTORESUME=1 afl-fuzz -T "Daan & Simon" -o output -i input -G 17 -M main ./main # Then run the fuzzer,
 # De flag `-G` bepaalt het maximum aantal bytes.
 ```
 
